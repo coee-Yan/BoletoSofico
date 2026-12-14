@@ -5,14 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Central de Automação</title>
 <style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-hover: #263348;
+    --primary: #3b82f6;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --border: #334155;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
   body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background-color: #f4f7f6;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
     margin: 0;
     padding: 40px 20px;
+    min-height: 100vh;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
   }
 
   .header {
@@ -21,13 +38,15 @@
   }
 
   .header h1 {
-    color: #333;
+    color: var(--text);
     margin: 0 0 10px 0;
     font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
   }
 
   .header p {
-    color: #666;
+    color: var(--muted);
     margin: 0;
     font-size: 16px;
   }
@@ -35,60 +54,115 @@
   .grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 25px;
+    gap: 22px;
     max-width: 800px;
     width: 100%;
   }
 
   .card {
-    background: #fff;
-    border: 2px solid #e9ecef;
-    border-radius: 10px;
-    padding: 40px 20px;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 36px 20px;
     text-align: center;
     text-decoration: none;
-    color: #333;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+    color: var(--text);
+    transition: all 0.25s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   }
 
   .card:hover {
-    border-color: #007bff;
-    transform: translateY(-5px);
-    box-shadow: 0 10px 20px rgba(0, 123, 255, 0.1);
+    background-color: var(--surface-hover);
+    border-color: var(--primary);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px rgba(59, 130, 246, 0.16);
+  }
+
+  /* Faz o 5º cartão ocupar as duas colunas no desktop para manter a simetria */
+  .card.full-width {
+    grid-column: 1 / -1;
+    padding: 28px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    text-align: left;
+  }
+
+  .card.full-width .icon {
+    margin-bottom: 0;
+    font-size: 40px;
+  }
+
+  .card.full-width .card-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
   }
 
   .icon {
-    font-size: 45px;
-    margin-bottom: 15px;
+    font-size: 44px;
+    margin-bottom: 14px;
     display: inline-block;
   }
 
   .card h3 {
-    margin: 0 0 8px 0;
+    margin: 0 0 10px 0;
     font-size: 20px;
-    color: #222;
+    color: var(--text);
+  }
+
+  .card.full-width h3 {
+    margin: 0;
   }
 
   .card .tag {
     display: inline-block;
-    background: #e9ecef;
-    color: #495057;
+    background: rgba(148, 163, 184, 0.16);
+    color: var(--muted);
     padding: 4px 12px;
     border-radius: 20px;
-    font-size: 13px;
-    font-weight: bold;
-    letter-spacing: 0.5px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
     text-transform: uppercase;
   }
 
-  /* Cores específicas para as tags (Sofico e ASC) */
-  .tag.sofico { background: #cce5ff; color: #004085; }
-  .tag.asc { background: #d4edda; color: #155724; }
+  /* Cores adaptadas para o tema noturno */
+  .tag.sofico {
+    background: rgba(59, 130, 246, 0.16);
+    color: #60a5fa;
+    border: 1px solid rgba(96, 165, 250, 0.3);
+  }
+
+  .tag.asc {
+    background: rgba(34, 197, 94, 0.16);
+    color: #4ade80;
+    border: 1px solid rgba(74, 222, 128, 0.3);
+  }
+
+  .tag.util {
+    background: rgba(168, 85, 247, 0.16);
+    color: #c084fc;
+    border: 1px solid rgba(192, 132, 252, 0.3);
+  }
 
   /* Ajuste para telas menores (celulares) */
   @media (max-width: 600px) {
-    .grid { grid-template-columns: 1fr; }
+    .grid {
+      grid-template-columns: 1fr;
+    }
+
+    .card.full-width {
+      flex-direction: column;
+      text-align: center;
+      padding: 36px 20px;
+    }
+
+    .card.full-width .card-info {
+      align-items: center;
+    }
   }
 </style>
 </head>
@@ -126,6 +200,15 @@
     <div class="icon">🫱🏻‍🫲🏽</div>
     <h3>Leitor de Acordos</h3>
     <span class="tag asc">ASC</span>
+  </a>
+
+  <!-- 5. Conversor de Imagens para PDF -->
+  <a href="imagem-para-pdf.html" class="card full-width">
+    <div class="icon">🖼️</div>
+    <div class="card-info">
+      <h3>Conversor de Imagens para PDF</h3>
+      <span class="tag util">UTILITÁRIO LOCAL</span>
+    </div>
   </a>
 </div>
 
