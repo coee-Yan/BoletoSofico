@@ -177,6 +177,37 @@
       border-color: var(--primary);
     }
 
+    .quality-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .quality-input-wrap input {
+      width: 82px;
+    }
+
+    .quality-presets {
+      display: flex;
+      gap: 4px;
+    }
+
+    .preset-btn {
+      padding: 8px 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background-color: var(--surface-alt);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+    }
+
+    .preset-btn:hover {
+      background-color: var(--secondary);
+      color: var(--text);
+      border-color: #475569;
+    }
+
     .actions {
       display: flex;
       gap: 10px;
@@ -380,12 +411,16 @@
         </div>
 
         <div class="field">
-          <label for="quality">Qualidade da imagem</label>
-          <select id="quality">
-            <option value="0.92" selected>Alta (92%)</option>
-            <option value="1.0">Máxima (100%)</option>
-            <option value="0.75">Compacta (75% - menor tamanho)</option>
-          </select>
+          <label for="quality">Qualidade da imagem (%)</label>
+          <div class="quality-input-wrap">
+            <input type="number" id="quality" min="1" max="100" step="1" value="92" placeholder="1 a 100" />
+            <div class="quality-presets">
+              <button type="button" class="preset-btn" data-val="100">100%</button>
+              <button type="button" class="preset-btn" data-val="92">92%</button>
+              <button type="button" class="preset-btn" data-val="75">75%</button>
+              <button type="button" class="preset-btn" data-val="50">50%</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -418,7 +453,29 @@
     const pageCount = document.getElementById('pageCount');
     const pdfNameInput = document.getElementById('pdfName');
     const pageSizeSelect = document.getElementById('pageSize');
-    const qualitySelect = document.getElementById('quality');
+    const qualityInput = document.getElementById('quality');
+    const presetButtons = document.querySelectorAll('.preset-btn');
+
+    function getQualityValue() {
+      const raw = String(qualityInput.value).replace('%', '').replace(',', '.').trim();
+      let num = parseFloat(raw);
+      if (isNaN(num)) {
+        num = 92;
+      }
+      num = Math.min(100, Math.max(1, Math.round(num)));
+      qualityInput.value = num;
+      return num / 100;
+    }
+
+    qualityInput.addEventListener('blur', () => {
+      getQualityValue();
+    });
+
+    presetButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        qualityInput.value = btn.dataset.val;
+      });
+    });
 
     let pages = [];
     let dragSrcIndex = null;
@@ -644,7 +701,7 @@
       try {
         const { jsPDF } = window.jspdf;
         const pageSizeMode = pageSizeSelect.value;
-        const quality = parseFloat(qualitySelect.value);
+        const quality = getQualityValue();
         let pdf = null;
 
         for (let i = 0; i < pages.length; i++) {
