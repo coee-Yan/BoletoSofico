@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leitor de Acordos</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-alt: #0b1120;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --success: #16a34a;
+            --success-hover: #15803d;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --border: #334155;
+        }
+
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+        
+        body { 
+            background-color: var(--bg); 
+            margin: 0; 
+            color: var(--text); 
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .container { 
+            max-width: 900px; 
+            width: 100%;
+            margin: 40px auto; 
+            background-color: var(--surface); 
+            border: 1px solid var(--border);
+            padding: 30px; 
+            border-radius: 12px; 
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); 
+            position: relative;
+            flex: 1;
+        }
+
+        /* Estilo do Botão Voltar Fixo */
+        .btn-voltar {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background-color: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 10px 18px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+            z-index: 1000;
+        }
+        .btn-voltar:hover { background-color: #334155; border-color: #475569; }
+
+        h1 { 
+            font-size: 24px; 
+            color: var(--text); 
+            margin-top: 0; 
+            border-bottom: 2px solid var(--primary); 
+            padding-bottom: 12px; 
+        }
+        
+        /* Área de Arrastar e Soltar (Drag & Drop) */
+        .upload-area { 
+            border: 2px dashed var(--primary); 
+            padding: 40px; 
+            text-align: center; 
+            border-radius: 10px; 
+            background-color: var(--surface-alt); 
+            margin-bottom: 22px; 
+            transition: all 0.25s ease;
+            cursor: pointer;
+        }
+        .upload-area:hover, .upload-area.dragover { 
+            background-color: rgba(59, 130, 246, 0.12); 
+            border-color: #60a5fa; 
+            transform: scale(1.01); 
+        }
+        
+        input[type="file"] { display: none; }
+        .btn-upload { 
+            background-color: var(--primary); 
+            color: #ffffff; 
+            padding: 12px 25px; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-size: 16px; 
+            font-weight: bold; 
+            display: inline-block; 
+            transition: background-color 0.2s ease;
+        }
+        .btn-upload:hover { background-color: var(--primary-hover); }
+        .info { margin-top: 15px; font-size: 14px; color: var(--muted); }
+
+        label[for="resultado"] {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+        
+        textarea { 
+            width: 100%; 
+            height: 250px; 
+            padding: 15px; 
+            border: 1px solid var(--border); 
+            border-radius: 8px; 
+            font-family: monospace; 
+            font-size: 13px; 
+            white-space: pre; 
+            overflow: auto; 
+            resize: vertical; 
+            margin-bottom: 16px; 
+            background-color: var(--surface-alt); 
+            color: var(--text);
+            outline: none;
+        }
+        textarea:focus { border-color: var(--primary); }
+        
+        .btn-action { 
+            background-color: var(--success); 
+            color: #ffffff; 
+            padding: 13px 25px; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-size: 16px; 
+            font-weight: bold; 
+            width: 100%; 
+            transition: background-color 0.2s ease; 
+        }
+        .btn-action:hover { background-color: var(--success-hover); }
+        .btn-action:disabled { 
+            background-color: var(--border); 
+            color: var(--muted); 
+            cursor: not-allowed; 
+        }
+        
+        #status { margin-top: 15px; font-weight: bold; text-align: center; font-size: 15px; }
+        .success { color: #4ade80; }
+        .processing { color: #fbbf24; }
+        
+        .footer { 
+            text-align: center; 
+            font-size: 12px; 
+            color: #64748b; 
+            background-color: var(--surface-alt); 
+            padding: 15px; 
+            border-top: 1px solid var(--border); 
+            width: 100%; 
+            margin-top: auto; 
+        }
+    </style>
+</head>
+<body>
+
+<!-- Botão Voltar para a Tela Inicial -->
+<a href="index.html" class="btn-voltar">⬅ Voltar</a>
+
+<div class="container">
+    <h1>Leitor de Acordos Assinados</h1>
+    
+    <!-- Área Drag & Drop -->
+    <div class="upload-area" id="dropZone">
+        <label for="pdfFiles" class="btn-upload">Selecionar PDFs (Lote)</label>
+        <input type="file" id="pdfFiles" accept="application/pdf" multiple />
+        <div class="info">Selecione os arquivos ou arraste e solte-os aqui.</div>
+    </div>
+
+    <label for="resultado"><strong>Resultado Final (Pronto para Excel):</strong></label>
+    <textarea id="resultado" readonly placeholder="Os dados processados aparecerão aqui..."></textarea>
+    
+    <button id="btnCopiar" class="btn-action" onclick="copiarParaExcel()" disabled>Copiar Tudo para o Excel</button>
+    <div id="status"></div>
+</div>
+
+<div class="footer">
+    Versão: 2026-09-22 13:00
+</div>
+
+<script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+    const dropZone = document.getElementById('dropZone');
+    const inputFiles = document.getElementById('pdfFiles');
+    const textareaResultado = document.getElementById('resultado');
+    const btnCopiar = document.getElementById('btnCopiar');
+    const statusDiv = document.getElementById('status');
+
+    const mesesD4Sign = {
+        'jan': '01', 'feb': '02', 'mar': '03', 'apr': '04', 'may': '05', 'jun': '06',
+        'jul': '07', 'aug': '08', 'sep': '09', 'oct': '10', 'nov': '11', 'dec': '12'
+    };
+
+    // Eventos de Drag & Drop
+    dropZone.addEventListener('click', () => inputFiles.click());
+
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+    });
+
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        if (e.dataTransfer.files.length > 0) {
+            const arquivosPDF = Array.from(e.dataTransfer.files).filter(f => f.type === 'application/pdf');
+            processarLote(arquivosPDF);
+        }
+    });
+
+    inputFiles.addEventListener('change', function(event) {
+        if (event.target.files.length > 0) {
+            processarLote(event.target.files);
+        }
+    });
+
+    // Função centralizada para processar os arquivos automaticamente
+    async function processarLote(arquivos) {
+        textareaResultado.value = "";
+        btnCopiar.disabled = true;
+        statusDiv.className = "processing";
+        
+        let todasAsLinhasExcel = [];
+        let arquivosProcessados = 0;
+
+        for (let i = 0; i < arquivos.length; i++) {
+            const arquivo = arquivos[i];
+            statusDiv.textContent = `Processando arquivo ${i + 1} de ${arquivos.length}: ${arquivo.name}...`;
+            
+            try {
+                const textoLimpo = await extrairTextoDoPDF(arquivo);
+                const linhaGerada = aplicarRegrasDeNegocio(textoLimpo, arquivo.name);
+                todasAsLinhasExcel.push(linhaGerada);
+            } catch (erro) {
+                console.error(`Erro no arquivo ${arquivo.name}:`, erro);
+                todasAsLinhasExcel.push(`ERRO DE LEITURA\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t${arquivo.name}`);
+            }
+            arquivosProcessados++;
+        }
+
+        textareaResultado.value = todasAsLinhasExcel.join("\n");
+        
+        statusDiv.className = "success";
+        statusDiv.textContent = `✅ ${arquivosProcessados} documento(s) processado(s) com sucesso!`;
+        btnCopiar.disabled = false;
+        inputFiles.value = "";
+    }
+
+    async function extrairTextoDoPDF(file) {
+        return new Promise((resolve, reject) => {
+            const fileReader = new FileReader();
+            fileReader.onload = async function(e) {
+                try {
+                    const typedArray = new Uint8Array(e.target.result);
+                    const pdf = await pdfjsLib.getDocument(typedArray).promise;
+                    let textoCompleto = "";
+
+                    for (let i = 1; i <= pdf.numPages; i++) {
+                        const pagina = await pdf.getPage(i);
+                        const conteudo = await pagina.getTextContent();
+                        const textoPagina = conteudo.items.map(item => item.str).join(' ');
+                        textoCompleto += textoPagina + " ";
+                    }
+
+                    let textoNormalizado = textoCompleto.replace(/\s+/g, ' ').trim();
+                    resolve(textoNormalizado);
+                } catch (err) {
+                    reject(err);
+                }
+            };
+            fileReader.readAsArrayBuffer(file);
+        });
+    }
+
+    function aplicarRegrasDeNegocio(texto, nomeArquivo) {
+        const dados = { B: "", C: "", D: "", E: "", F: "", G: "", H: "", T: "" };
+
+        // REGRA 1 - Condomínio (Coluna B)
+        dados.B = nomeArquivo.replace(/\.pdf$/i, '').trim();
+
+        // REGRA 2 - Unidade e Bloco (Coluna C)
+        const regexUnidade = /da unidade\s+(.*?)\s*(?:do\b|da\b|,)/i;
+        const matchUnidade = texto.match(regexUnidade);
+        if (matchUnidade) dados.C = matchUnidade[1].trim();
+
+        // REGRA 3 - Nome do Titular (Coluna D)
+        const regexTitular = /DEVEDOR:\s*([^,]+)/i;
+        const matchTitular = texto.match(regexTitular);
+        if (matchTitular) dados.D = matchTitular[1].trim();
+
+        // REGRA E - E-mail do Devedor (Coluna E) - Cláusula 3
+        const regexEmail = /endereço de e-mail:\s*([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/i;
+        const matchEmail = texto.match(regexEmail);
+        if (matchEmail) dados.E = matchEmail[1].trim();
+
+        // REGRA 4 - Número de Parcelas (Coluna F)
+        const regexParcelas = /pago em\s+(\d+)\s*\(/i;
+        const matchParcelas = texto.match(regexParcelas);
+        if (matchParcelas) dados.F = matchParcelas[1].trim();
+
+        // REGRA 5 - Data de Vencimento (Coluna G)
+        const regexVencimento = /vencendo-se a primeira em\s+(\d{2})\/\d{2}\/\d{4}/i;
+        const matchVencimento = texto.match(regexVencimento);
+        if (matchVencimento) dados.G = `Todo dia ${matchVencimento[1]}`;
+
+        // REGRA 6 - Data de Emissão (Coluna H)
+        const indexEventos = texto.toLowerCase().indexOf("eventos do documento");
+        if (indexEventos !== -1) {
+            const textoEventos = texto.substring(indexEventos);
+            const regexDatasD4 = /(\d{2})\s+([a-zA-Z]{3})\s+(\d{4})/g;
+            let datasEncontradas = [...textoEventos.matchAll(regexDatasD4)];
+            
+            if (datasEncontradas.length > 0) {
+                let alvo = datasEncontradas.length >= 3 ? datasEncontradas[2] : datasEncontradas[datasEncontradas.length - 1];
+                let dia = alvo[1];
+                let mesStr = alvo[2].toLowerCase();
+                let ano = alvo[3];
+                let mesNum = mesesD4Sign[mesStr] || '01'; 
+                
+                dados.H = `${dia}/${mesNum}/${ano}`;
+            }
+        }
+
+        // REGRA 7 - Valor do Acordo + R$ 5,50 (Coluna T)
+        const regexValor = /exigível de\s*R\$\s*([\d\.\s]+,\s*\d{2})/i;
+        const matchValor = texto.match(regexValor);
+        if (matchValor) {
+            let valorCru = matchValor[1].replace(/[\.\s]/g, '').replace(',', '.');
+            let valorFloat = parseFloat(valorCru);
+            
+            if (!isNaN(valorFloat)) {
+                let valorComAcrescimo = valorFloat + 5.50;
+                dados.T = valorComAcrescimo.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+        }
+
+        // Montagem da linha (Índices: A=0, B=1, C=2, D=3, E=4, F=5, G=6, H=7... T=19)
+        const colunas = new Array(20).fill("");
+        colunas[1] = dados.B;  
+        colunas[2] = dados.C;  
+        colunas[3] = dados.D;  
+        colunas[4] = dados.E;  
+        colunas[5] = dados.F;  
+        colunas[6] = dados.G;  
+        colunas[7] = dados.H;  
+        colunas[19] = dados.T; 
+
+        return colunas.join("\t");
+    }
+
+    function copiarParaExcel() {
+        if (!textareaResultado.value) return;
+        
+        textareaResultado.select();
+        textareaResultado.setSelectionRange(0, 99999);
+        
+        navigator.clipboard.writeText(textareaResultado.value).then(() => {
+            statusDiv.textContent = "Copiado com sucesso! Agora vá no Excel, clique na célula A (da linha vazia) e pressione Ctrl+V.";
+            statusDiv.className = "success";
+        }).catch(err => {
+            document.execCommand('copy');
+            statusDiv.textContent = "Copiado usando método alternativo! Cole no Excel.";
+        });
+    }
+</script>
+
+</body>
+</html>

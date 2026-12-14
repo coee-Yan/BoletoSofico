@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conversor de Imagens para PDF</title>
+  <!-- Biblioteca jsPDF (HTTPS compatível com GitHub Pages) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #0b1120;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --secondary: #334155;
+      --secondary-hover: #475569;
+      --danger: #f87171;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --danger-hover: rgba(239, 68, 68, 0.24);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      --badge-bg: rgba(34, 197, 94, 0.14);
+      --badge-text: #4ade80;
+      --badge-border: rgba(74, 222, 128, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 24px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-back:hover {
+      background-color: var(--secondary);
+      border-color: #475569;
+    }
+
+    h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .privacy-badge {
+      background-color: var(--badge-bg);
+      color: var(--badge-text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--badge-border);
+    }
+
+    .dropzone {
+      background-color: var(--surface);
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      margin-bottom: 20px;
+    }
+
+    .dropzone:hover,
+    .dropzone.drag-active {
+      border-color: var(--primary);
+      background-color: rgba(59, 130, 246, 0.1);
+    }
+
+    .dropzone p {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .dropzone span {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .controls {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: flex-end;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .field input,
+    .field select {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background-color: var(--surface-alt);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      border-color: var(--primary);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--secondary);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--secondary-hover);
+    }
+
+    .btn-danger {
+      background-color: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.25);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background-color: var(--danger-hover);
+    }
+
+    .hint {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: grab;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+
+    .card:hover {
+      border-color: #475569;
+    }
+
+    .card:active {
+      cursor: grabbing;
+    }
+
+    .card.dragging {
+      opacity: 0.4;
+    }
+
+    .card.drag-over {
+      border: 2px dashed var(--primary);
+      transform: scale(1.02);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #60a5fa;
+    }
+
+    .thumb-box {
+      width: 100%;
+      height: 220px;
+      background-color: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 6px;
+    }
+
+    .thumb-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      transition: transform 0.2s ease;
+    }
+
+    .file-name {
+      font-size: 0.78rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-toolbar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .card-toolbar button {
+      padding: 6px 4px;
+      font-size: 0.82rem;
+      background-color: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .card-toolbar button:hover:not(:disabled) {
+      background-color: var(--secondary);
+    }
+
+    .card-toolbar button.del-btn:hover {
+      background-color: var(--danger-bg);
+      color: var(--danger);
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      background-color: rgba(30, 41, 59, 0.4);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <button type="button" class="btn-back" id="backBtn" title="Voltar para o Leitor de Boletos">
+          ← Voltar
+        </button>
+        <h1>Conversor de Imagens para PDF</h1>
+      </div>
+      <div class="privacy-badge">🔒 100% Local — Processado no navegador</div>
+    </header>
+
+    <div class="dropzone" id="dropzone">
+      <p>Clique para selecionar imagens ou arraste os arquivos aqui</p>
+      <span>Suporta JPG, PNG, WEBP, BMP, GIF, AVIF, SVG e outros formatos de imagem</span>
+      <input type="file" id="fileInput" accept="image/*" multiple hidden />
+    </div>
+
+    <div class="controls">
+      <div class="control-group">
+        <div class="field">
+          <label for="pdfName">Nome do arquivo PDF</label>
+          <input type="text" id="pdfName" value="boleto-convertido" placeholder="Nome do PDF" />
+        </div>
+
+        <div class="field">
+          <label for="pageSize">Tamanho da página</label>
+          <select id="pageSize">
+            <option value="fit" selected>Ajustar ao tamanho da imagem (Recomendado)</option>
+            <option value="a4">Folha A4 (com margens)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="quality">Qualidade da imagem</label>
+          <select id="quality">
+            <option value="0.92" selected>Alta (92%)</option>
+            <option value="1.0">Máxima (100%)</option>
+            <option value="0.75">Compacta (75% - menor tamanho)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-secondary" id="addMoreBtn">+ Adicionar imagens</button>
+        <button class="btn-danger" id="clearBtn" disabled>Limpar tudo</button>
+        <button class="btn-primary" id="generateBtn" disabled>Gerar PDF</button>
+      </div>
+    </div>
+
+    <div class="hint" id="hintBar" style="display: none;">
+      <span>💡 Arraste os cartões ou use <strong>◀ / ▶</strong> para organizar a ordem das páginas.</span>
+      <span id="pageCount">0 páginas</span>
+    </div>
+
+    <div class="grid" id="pagesGrid"></div>
+    <div class="empty-state" id="emptyState">Nenhuma página adicionada ainda.</div>
+  </div>
+
+  <script>
+    const backBtn = document.getElementById('backBtn');
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const addMoreBtn = document.getElementById('addMoreBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const generateBtn = document.getElementById('generateBtn');
+    const pagesGrid = document.getElementById('pagesGrid');
+    const emptyState = document.getElementById('emptyState');
+    const hintBar = document.getElementById('hintBar');
+    const pageCount = document.getElementById('pageCount');
+    const pdfNameInput = document.getElementById('pdfName');
+    const pageSizeSelect = document.getElementById('pageSize');
+    const qualitySelect = document.getElementById('quality');
+
+    let pages = [];
+    let dragSrcIndex = null;
+
+    // Navegação inteligente de retorno para o Leitor de Boletos
+    backBtn.addEventListener('click', () => {
+      const params = new URLSearchParams(window.location.search);
+      const customReturn = params.get('voltar') || params.get('returnUrl');
+
+      if (customReturn) {
+        window.location.href = customReturn;
+        return;
+      }
+
+      if (window.opener && !window.opener.closed) {
+        window.close();
+        return;
+      }
+
+      if (document.referrer) {
+        try {
+          if (new URL(document.referrer).origin === window.location.origin) {
+            window.history.back();
+            return;
+          }
+        } catch (e) {}
+      }
+
+      // Fallback padrão para a página principal do repositório no GitHub Pages
+      window.location.href = 'index.html';
+    });
+
+    // Seleção de arquivos
+    dropzone.addEventListener('click', () => fileInput.click());
+    addMoreBtn.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', (e) => {
+      handleFiles(e.target.files);
+      fileInput.value = '';
+    });
+
+    dropzone.addEventListener('dragover', (e) => {
+      if (e.dataTransfer.types.includes('Files')) {
+        e.preventDefault();
+        dropzone.classList.add('drag-active');
+      }
+    });
+
+    dropzone.addEventListener('dragleave', () => {
+      dropzone.classList.remove('drag-active');
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      if (e.dataTransfer.types.includes('Files')) {
+        e.preventDefault();
+        dropzone.classList.remove('drag-active');
+        handleFiles(e.dataTransfer.files);
+      }
+    });
+
+    function handleFiles(fileList) {
+      const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+      if (files.length === 0) return;
+
+      const promises = files.map(file => {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            resolve({
+              id: crypto.randomUUID ? crypto.randomUUID() : Date.now() + Math.random(),
+              name: file.name,
+              dataUrl: ev.target.result,
+              rotation: 0
+            });
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+
+      Promise.all(promises).then(newItems => {
+        pages.push(...newItems);
+        renderGrid();
+      });
+    }
+
+    function renderGrid() {
+      pagesGrid.innerHTML = '';
+      const hasPages = pages.length > 0;
+
+      emptyState.style.display = hasPages ? 'none' : 'block';
+      hintBar.style.display = hasPages ? 'flex' : 'none';
+      clearBtn.disabled = !hasPages;
+      generateBtn.disabled = !hasPages;
+      pageCount.textContent = `${pages.length} ${pages.length === 1 ? 'página' : 'páginas'}`;
+
+      pages.forEach((page, index) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.draggable = true;
+        card.dataset.index = index;
+
+        card.innerHTML = `
+          <div class="card-header">
+            <span>Página ${index + 1}</span>
+            <span>${page.rotation}°</span>
+          </div>
+          <div class="thumb-box">
+            <img src="${page.dataUrl}" alt="${page.name}" style="transform: rotate(${page.rotation}deg);" />
+          </div>
+          <div class="file-name" title="${page.name}">${page.name}</div>
+          <div class="card-toolbar">
+            <button type="button" title="Mover antes" ${index === 0 ? 'disabled' : ''} onclick="movePage(${index}, -1)">◀</button>
+            <button type="button" title="Mover depois" ${index === pages.length - 1 ? 'disabled' : ''} onclick="movePage(${index}, 1)">▶</button>
+            <button type="button" title="Girar 90°" onclick="rotatePage(${index})">↻</button>
+            <button type="button" class="del-btn" title="Remover página" onclick="removePage(${index})">✕</button>
+          </div>
+        `;
+
+        card.addEventListener('dragstart', (e) => {
+          dragSrcIndex = index;
+          e.dataTransfer.effectAllowed = 'move';
+          card.classList.add('dragging');
+        });
+
+        card.addEventListener('dragover', (e) => {
+          if (dragSrcIndex === null) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          card.classList.add('drag-over');
+        });
+
+        card.addEventListener('dragleave', () => {
+          card.classList.remove('drag-over');
+        });
+
+        card.addEventListener('drop', (e) => {
+          if (dragSrcIndex === null) return;
+          e.preventDefault();
+          card.classList.remove('drag-over');
+          if (dragSrcIndex !== index) {
+            const [movedItem] = pages.splice(dragSrcIndex, 1);
+            pages.splice(index, 0, movedItem);
+            renderGrid();
+          }
+        });
+
+        card.addEventListener('dragend', () => {
+          dragSrcIndex = null;
+          card.classList.remove('dragging');
+        });
+
+        pagesGrid.appendChild(card);
+      });
+    }
+
+    window.movePage = function(index, direction) {
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= pages.length) return;
+      const [moved] = pages.splice(index, 1);
+      pages.splice(targetIndex, 0, moved);
+      renderGrid();
+    };
+
+    window.rotatePage = function(index) {
+      pages[index].rotation = (pages[index].rotation + 90) % 360;
+      renderGrid();
+    };
+
+    window.removePage = function(index) {
+      pages.splice(index, 1);
+      renderGrid();
+    };
+
+    clearBtn.addEventListener('click', () => {
+      pages = [];
+      renderGrid();
+    });
+
+    function processImageToCanvas(dataUrl, rotationDeg, quality) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          const rad = (rotationDeg * Math.PI) / 180;
+          const swap = rotationDeg === 90 || rotationDeg === 270;
+
+          const w = img.naturalWidth;
+          const h = img.naturalHeight;
+
+          canvas.width = swap ? h : w;
+          canvas.height = swap ? w : h;
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          ctx.translate(canvas.width / 2, canvas.height / 2);
+          ctx.rotate(rad);
+          ctx.drawImage(img, -w / 2, -h / 2);
+
+          resolve({
+            imgData: canvas.toDataURL('image/jpeg', quality),
+            width: canvas.width,
+            height: canvas.height
+          });
+        };
+        img.onerror = reject;
+        img.src = dataUrl;
+      });
+    }
+
+    generateBtn.addEventListener('click', async () => {
+      if (!window.jspdf) {
+        alert('A biblioteca jsPDF não pôde ser carregada. Verifique sua conexão.');
+        return;
+      }
+
+      if (pages.length === 0) return;
+
+      generateBtn.disabled = true;
+      generateBtn.textContent = 'Gerando PDF...';
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const pageSizeMode = pageSizeSelect.value;
+        const quality = parseFloat(qualitySelect.value);
+        let pdf = null;
+
+        for (let i = 0; i < pages.length; i++) {
+          const item = pages[i];
+          const { imgData, width, height } = await processImageToCanvas(item.dataUrl, item.rotation, quality);
+          const orientation = width > height ? 'l' : 'p';
+
+          if (pageSizeMode === 'fit') {
+            if (i === 0) {
+              pdf = new jsPDF({
+                orientation,
+                unit: 'px',
+                format: [width, height],
+                hotfixes: ['px_scaling']
+              });
+            } else {
+              pdf.addPage([width, height], orientation);
+            }
+            pdf.addImage(imgData, 'JPEG', 0, 0, width, height);
+          } else {
+            if (i === 0) {
+              pdf = new jsPDF({ orientation, unit: 'mm', format: 'a4' });
+            } else {
+              pdf.addPage('a4', orientation);
+            }
+
+            const pageW = pdf.internal.pageSize.getWidth();
+            const pageH = pdf.internal.pageSize.getHeight();
+            const margin = 10;
+            const maxW = pageW - margin * 2;
+            const maxH = pageH - margin * 2;
+            const ratio = Math.min(maxW / width, maxH / height);
+
+            const finalW = width * ratio;
+            const finalH = height * ratio;
+            const x = (pageW - finalW) / 2;
+            const y = (pageH - finalH) / 2;
+
+            pdf.addImage(imgData, 'JPEG', x, y, finalW, finalH);
+          }
+        }
+
+        let fileName = pdfNameInput.value.trim() || 'boleto-convertido';
+        if (!fileName.toLowerCase().endsWith('.pdf')) {
+          fileName += '.pdf';
+        }
+
+        // Emite o PDF para integração caso a página esteja em iframe ou popup
+        const pdfBlob = pdf.output('blob');
+        const payload = { type: 'PDF_CONVERTIDO', fileName, blob: pdfBlob };
+        if (window.parent !== window) window.parent.postMessage(payload, '*');
+        if (window.opener && !window.opener.closed) window.opener.postMessage(payload, '*');
+
+        // Salva o arquivo localmente no computador
+        pdf.save(fileName);
+      } catch (err) {
+        console.error(err);
+        alert('Ocorreu um erro ao processar uma das imagens.');
+      } finally {
+        generateBtn.disabled = false;
+        generateBtn.textContent = 'Gerar PDF';
+      }
+    });
+  </script>
+</body>
+</html>
