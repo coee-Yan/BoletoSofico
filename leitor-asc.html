@@ -364,7 +364,7 @@
     for (let f = 0; f < files.length; f++) {
       const file = files[f];
       
-      if (file.type !== "application/pdf") {
+      if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
         htmlPreview += `<strong style="color:#f87171;">${f+1}. [ERRO] O arquivo ${file.name} não é um PDF.</strong><br><hr style="border:0; border-top: 1px solid #334155;">`;
         continue;
       }
@@ -378,8 +378,7 @@
           const pagina = await pdf.getPage(i);
           const conteudoTexto = await pagina.getTextContent();
           const textoDaPagina = conteudoTexto.items.map(item => item.str).join(" ");
-          textoCompleto += textoDaPagina + "
-";
+          textoCompleto += textoDaPagina + "\n";
         }
 
         const textoUpper = textoCompleto.toUpperCase();
